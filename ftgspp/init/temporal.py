@@ -1,6 +1,7 @@
 # FreeTimeGS++
 # 2025-2026 Lucas Yunkyu Lee <lucaslee@postech.ac.kr>, SNU VGI Lab
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,8 @@ from torch import Tensor
 
 from ftgspp.data.utils import MultiViewData
 from ftgspp.data.utils.images import CAMERA_INDEX_WIDTH, FRAME_INDEX_WIDTH
+
+_BENCH_EXCLUDE_CAMS = {int(c) for c in os.environ.get("FTGS_EXCLUDE_CAMS", "").split(",") if c.strip()}
 
 TEMPORAL_OUTLIER_DISP_ALPHA = 3.0
 
@@ -105,6 +108,8 @@ def temporal_ufm_velocities(
     # tuple: (cam, projected, covis, final)
 
     for cam in range(dataset.num_cameras):
+        if cam in _BENCH_EXCLUDE_CAMS:
+            continue  # benchmark: held-out eval cameras have no flow cache and never contribute
         cache_path = pair_dir / to_flow_cam_filename(cam)
         if not cache_path.exists():
             raise FileNotFoundError(f"flow file not found: {cache_path}")

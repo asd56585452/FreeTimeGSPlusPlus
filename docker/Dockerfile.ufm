@@ -1,0 +1,10 @@
+# FreeTimeGS++ + UFM (UniFlowMatch) for the UFM-initialised preset. Derived from the benchmark image;
+# torch/CUDA stack untouched (--no-deps), UFM pinned to upstream commit ff78d6c.
+FROM asdggg/freetimegspp:latest
+ARG UFM_COMMIT=ff78d6c3db807c91578acccb58ee67d4394d5e5f
+RUN git clone https://github.com/UniFlowMatch/UFM.git /opt/ufm && cd /opt/ufm && git checkout ${UFM_COMMIT} \
+ && git submodule update --init --recursive \
+ && uv pip install --no-deps -e /opt/ufm/UniCeption && uv pip install --no-deps -e /opt/ufm \
+ && uv pip install timm flow_vis scikit-learn \
+ && rm -rf /tmp/uv-cache \
+ && python -c "import torch; v=torch.__version__; assert v.startswith('2.9.1'), v; from uniflowmatch.models.ufm import UniFlowMatchConfidence; print('UFM import ok', v)"

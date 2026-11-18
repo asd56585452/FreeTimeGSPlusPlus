@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FreeTimeGS++ (no UFM) N3DV benchmark. Safe to Ctrl-C / `docker stop ftgspp-n3dv` at any time and rerun:
+# FreeTimeGS++ N3DV benchmark (CFG_SET env: ftgspp_noufm default, ftgspp_ufm). Safe to Ctrl-C / `docker stop $NAME` at any time and rerun:
 # finished stages are skipped, an unfinished stage restarts from scratch (its partial output is removed).
 #   bash scripts/benchmark/run_n3dv.sh [RUN_ROOT] [scene ...]
 set -euo pipefail
@@ -7,6 +7,9 @@ REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUN="${1:-/media/tsaichenghan/2TBSSD/FreeTimeGSPlusPlus/benchmark_20261113}"; shift || true
 SCENES="${*:-coffee_martini cook_spinach cut_roasted_beef flame_salmon_1 flame_steak sear_steak}"
 RAW=/media/tsaichenghan/2TBSSD/datasets
+CFG_SET="${CFG_SET:-ftgspp_noufm}"          # configs/benchmark_n3dv/<CFG_SET>
+IMAGE="${IMAGE:-asdggg/freetimegspp:latest}"
+NAME="${NAME:-ftgspp-n3dv}"
 case "$RUN" in /media/tsaichenghan/2TBSSD/FreeTimeGSPlusPlus/benchmark_*) ;; *) echo "use a benchmark_* dir" >&2; exit 1;; esac
 mkdir -p "$RUN/work" "$RUN/output" "$RUN/cache/tcnn_rtc"
 CODE="$RUN/code"
@@ -22,13 +25,13 @@ for S in $SCENES; do
   [ -f "$O/DONE.json" ] && { echo "SKIP $S"; continue; }
   AVAIL=$(df -BG --output=avail "$RUN" | tail -1 | tr -dc 0-9); [ "$AVAIL" -ge 80 ] || { echo "less than 80G free" >&2; exit 1; }
   echo "=== $S $(date -Is)"
-  docker run --rm --name ftgspp-n3dv --gpus all --shm-size 8g --memory 22g --memory-swap 22g --user "$(id -u):$(id -g)" \
+  docker run --rm --name "$NAME" --gpus all --shm-size 8g --memory 22g --memory-swap 22g --user "$(id -u):$(id -g)" \
     -e FTGS_NUM_WORKERS=4 \
     -v "$RUN/cache/tcnn_rtc:/opt/venv/lib/python3.12/site-packages/tinycudann/rtc/cache" \
     -e HOME=/tmp -e XDG_CACHE_HOME="$RUN/cache" -e TORCH_HOME="$RUN/cache/torch" -e HF_HOME="$RUN/cache/hf" \
     -e PYTHONUNBUFFERED=1 -w "$RUN/work" \
-    -v "$CODE:/opt/ftgspp:ro" -v "$RAW:$RAW:ro" -v "$RUN:$RUN" asdggg/freetimegspp:latest \
-    bash -c "python /opt/ftgspp/scripts/benchmark/run_scene.py /opt/ftgspp/configs/benchmark_n3dv/ftgspp_noufm/$S.toml $O \
+    -v "$CODE:/opt/ftgspp:ro" -v "$RAW:$RAW:ro" -v "$RUN:$RUN" "$IMAGE" \
+    bash -c "python /opt/ftgspp/scripts/benchmark/run_scene.py /opt/ftgspp/configs/benchmark_n3dv/$CFG_SET/$S.toml $O \
 " 2>&1 | tee -a "$O.log"
   # Unified eval in the same image as unified_eval_20261108 (has lpips v0.1 weights).
   docker run --rm --name ftgspp-eval --gpus all --user "$(id -u):$(id -g)" -e HOME=/tmp -e TORCH_HOME=/torch-cache \
@@ -36,6 +39,6 @@ for S in $SCENES; do
     asdggg/3dgstream:latest python3 /opt/ftgspp/scripts/benchmark/eval_unified.py "$O" "$RAW/$S" 2>&1 | grep -E "UNIFIED|Error|alignment" | tee -a "$O.log"
   [ -f "$O/unified_metrics.json" ] || { echo "scene $S failed" >&2; exit 1; }
   date -Is > "$O/DONE.json"
-  rm -rf "$RUN/work/_extracted/$S" "$RUN/work/_memmap/$S" "$RUN/work/_points/$S"   # only this run's intermediates
+  rm -rf "$RUN/work/_extracted/$S" "$RUN/work/_memmap/$S" "$RUN/work/_points/$S" "$RUN/work/_flow/$S"   # only this run's intermediates
 done
 echo "ALL DONE $(date -Is)"
