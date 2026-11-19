@@ -44,3 +44,28 @@ Per-scene Init s: sear_steak 685, coffee_martini 795, cook_spinach 877, cut_roas
 flame_salmon_1 828, flame_steak 675. Mean: Init 2.49 + Train 3.63 = **6.13 s/frame** (was 7.25).
 Quality numbers unchanged. Sheet (01 row 16-17, 02 rows 50-55, 03 rows 284-289) updated; backup in
 /media/tsaichenghan/2TBSSD/FreeTimeGSPlusPlus/sheet_20261113/backup_before_extract_fix_20261114.
+
+## UFM preset (paper final), 2026-11-19
+Run: `/media/tsaichenghan/2TBSSD/FreeTimeGSPlusPlus/benchmark_ufm_20261119` (`run_n3dv_ufm.sh`, image `asdggg/freetimegspp:ufm`,
+UFM ff78d6c). UFM flow and RoMa points from training cameras only; `FTGS_EXCLUDE_CAMS` skips cam00 in UFM velocity init.
+
+| Scene | PSNR | SSIM | LPIPS-A | LPIPS-V | Init s | Train s | no-UFM PSNR |
+|---|---|---|---|---|---|---|---|
+| sear_steak | 35.44 | 0.962 | 0.065 | 0.182 | 1365 | 1099 | 34.77 |
+| coffee_martini | 30.29 | 0.929 | 0.092 | 0.191 | 1269 | 1103 | 29.81 |
+| cook_spinach | 32.36 | 0.954 | 0.074 | 0.193 | 1206 | 1092 | 32.66 |
+| cut_roasted_beef | 33.43 | 0.955 | 0.072 | 0.189 | 1281 | 1088 | 33.01 |
+| flame_salmon_1 | 30.57 | 0.929 | 0.091 | 0.186 | 1425 | 1118 | 30.06 |
+| flame_steak | 34.44 | 0.960 | 0.063 | 0.181 | 1388 | 1085 | 34.58 |
+| **Mean** | **32.76** | 0.948 | 0.076 | 0.187 | 4.41 s/frame | 3.66 s/frame | 32.48 |
+
+Total 8.07 s/frame; VRAM 1.23 / 1.24 GiB; FPS 323; 124 MiB. UFM flow ~490 s/scene.
+prep took 259-344 s on the last 4 scenes (vs 118-159 s): RAM fine, no concurrent jobs; attributed to SSD write
+throughput (25 GB memmap after large deletes), unconfirmed.
+
+### Gap to paper (33.40) explained by GT resampling
+Same decoded frames (ffmpeg vs our cv2 PNG: identical). FreeTimeGS++ trains and evaluates against
+torchvision `Resize` (bilinear, antialias) half-res frames; unified eval uses PIL bicubic (all methods).
+The two GTs differ by only 49 dB PSNR, but bicubic keeps more high-frequency detail the model (trained on the
+smoother target) does not reproduce. Against its own GT: UFM 33.28, no-UFM 32.97 (paper 33.40 is a 6-seed mean).
+cam00 leakage in upstream RoMa/UFM defaults therefore explains at most ~0.1 dB here (not measured directly).
