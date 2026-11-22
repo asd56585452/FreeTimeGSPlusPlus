@@ -1,0 +1,25 @@
+# FreeTimeGS++ final preset (configs/selfcap/ftgspp/corgi1.toml, = paper Table S2 "FreeTimeGS++"): benchmark paths only.
+# Config.load resolves only one 'extends' level, so the upstream ftgspp overrides are copied verbatim below.
+# Cameras / frames / scale come unchanged from the base (README FreeTimeGS protocol).
+extends = "../../selfcap/ftgs/corgi1.toml"
+
+[data]
+video_path = "/media/tsaichenghan/2TBSSD/datasets/selfcap/corgi/videos"
+calibration_path = "/media/tsaichenghan/2TBSSD/datasets/selfcap/corgi/optimized"
+extracted_path = "_extracted/corgi1"
+memmap_path = "_memmap/corgi1"
+colmap_path = "_colmap/corgi1"
+[init]
+temporal_motion_adapted = true
+temporal_flow_path = "_flow/corgi1"
+points_path = "_points/corgi1"
+temporal_covis_thresh = 0.7
+
+[train]
+color_correction = true
+color_correction_start = 3000
+color_corrector_weight = 1e-3
+
+[model]
+max_duration = 1
+marginal_gating = true

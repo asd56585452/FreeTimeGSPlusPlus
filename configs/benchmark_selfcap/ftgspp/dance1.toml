@@ -1,0 +1,25 @@
+# FreeTimeGS++ final preset (configs/selfcap/ftgspp/dance1.toml, = paper Table S2 "FreeTimeGS++"): benchmark paths only.
+# Config.load resolves only one 'extends' level, so the upstream ftgspp overrides are copied verbatim below.
+# Cameras / frames / scale come unchanged from the base (README FreeTimeGS protocol).
+extends = "../../selfcap/ftgs/dance1.toml"
+
+[data]
+video_path = "/media/tsaichenghan/2TBSSD/datasets/selfcap/hair/videos"
+calibration_path = "/media/tsaichenghan/2TBSSD/datasets/selfcap/hair/optimized"
+extracted_path = "_extracted/dance1"
+memmap_path = "_memmap/dance1"
+colmap_path = "_colmap/dance1"
+[init]
+temporal_motion_adapted = true
+temporal_flow_path = "_flow/dance1"
+points_path = "_points/dance1"
+temporal_covis_thresh = 0.7
+
+[train]
+color_correction = true
+color_correction_start = 15000
+color_corrector_weight = 5e-2
+
+[model]
+max_duration = 1
+marginal_gating = true
