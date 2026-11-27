@@ -19,6 +19,9 @@ STAGES = {
     'render': ['/opt/ftgspp/scripts/benchmark/render_cam00.py', '{cfg}', '{run}', '{run}/{test_dir}'],
 }
 
+# Pre-extracted PNG datasets (Meet Room): FTGS_FRAMES_FROM_PNG=1 replaces video decode by symlinks (still excluded from Init).
+if os.environ.get('FTGS_FRAMES_FROM_PNG'):
+    STAGES['extract'] = ['/opt/ftgspp/scripts/benchmark/link_png_frames.py', '{cfg}']
 p = argparse.ArgumentParser()
 p.add_argument('config', type=Path)
 p.add_argument('run', type=Path)

@@ -10,6 +10,7 @@ import numpy as np, torch, torch.nn.functional as F, lpips
 from PIL import Image
 
 run, raw = Path(sys.argv[1]), Path(sys.argv[2])
+NATIVE = len(sys.argv) > 3 and sys.argv[3] == 'native'  # Meet Room: GT = undistorted cam00 frame at native 1280x720
 N = 300
 g = torch.exp(-(torch.arange(11) - 5.0) ** 2 / (2 * 1.5 ** 2)); g = g / g.sum()
 W = (g[:, None] @ g[None]).cuda().expand(3, 1, 11, 11).contiguous()
@@ -21,7 +22,8 @@ def ssim(a, b):
 def load(p): return torch.from_numpy(np.asarray(Image.open(p).convert('RGB'))).permute(2, 0, 1)
 def gt(i):
     with Image.open(raw / 'cam00' / f'{i}.png') as im:
-        return torch.from_numpy(np.asarray(im.convert('RGB').resize((1352, 1014), Image.Resampling.BICUBIC))).permute(2, 0, 1)
+        im = im.convert('RGB')
+        return torch.from_numpy(np.asarray(im if NATIVE else im.resize((1352, 1014), Image.Resampling.BICUBIC))).permute(2, 0, 1)
 def psnr(a, b): return (-10 * torch.log10(((a - b) ** 2).mean())).item()
 alex = lpips.LPIPS(net='alex', verbose=False).cuda().eval(); vgg = lpips.LPIPS(net='vgg', verbose=False).cuda().eval()
 G = [gt(i) for i in range(N)]

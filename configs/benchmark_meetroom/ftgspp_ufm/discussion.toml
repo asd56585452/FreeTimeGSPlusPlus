@@ -1,0 +1,30 @@
+# FreeTimeGS++ final preset WITH UFM init on Meet Room (undistorted, shared with all methods).
+# Base = dynerf indoor preset (configs/dynerf/ftgs/flame_steak.toml: RoMa indoor, 2 neighbours; dataset-level choice, Meet Room is
+# an indoor room). Only protocol items differ from the N3DV benchmark configs: data paths, scale 1.0 (native 1280x720, no resize),
+# 13 cameras (cam00 = centre camera held out). ftgspp overrides copied from configs/benchmark_n3dv/ftgspp_ufm.
+extends = "../../dynerf/ftgs/flame_steak.toml"
+
+[data]
+video_path = "/media/tsaichenghan/2TBSSD/datasets/meetroom_undist/discussion"
+calibration_path = "/media/tsaichenghan/2TBSSD/datasets/meetroom_undist/discussion/poses_bounds.npy"
+extracted_path = "_extracted/discussion"
+memmap_path = "_memmap/discussion"
+colmap_path = "_colmap/discussion"
+scale = 1.0
+eval_cameras = { "start" = 0, "stop" = 1 }
+train_cameras = { "start" = 1, "stop" = 13 }
+
+[init]
+points_path = "_points/discussion"
+temporal_motion_adapted = true
+temporal_flow_path = "_flow/discussion"
+temporal_covis_thresh = 0.3
+
+[train]
+color_correction = true
+color_correction_start = 3000
+color_corrector_weight = 1e-3
+
+[model]
+max_duration = 1
+marginal_gating = true
