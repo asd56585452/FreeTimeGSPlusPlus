@@ -50,6 +50,7 @@ def _cams(sel):  # CameraSelection: {start, stop} interval (N3DV configs) or exp
 USE_UFM = bool(_c.get('init', {}).get('temporal_motion_adapted', False))
 TRAIN_CAMS = ','.join(str(i) for i in _cams(_c['data']['train_cameras']))
 EVAL_CAMS = _cams(_c['data']['eval_cameras'])
+if len(EVAL_CAMS) > 1: STAGES['render'] = STAGES['render'] + ['--per-cam']
 assert not set(EVAL_CAMS) & set(_cams(_c['data']['train_cameras'])), 'eval camera in training set'
 env = dict(os.environ, FTGS_BENCH='1', FTGS_EXCLUDE_CAMS=','.join(str(i) for i in EVAL_CAMS))
 for name, argv in STAGES.items():

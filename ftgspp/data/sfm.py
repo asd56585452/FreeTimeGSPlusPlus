@@ -2,6 +2,7 @@
 # 2025-2026 Lucas Yunkyu Lee <lucaslee@postech.ac.kr>, SNU VGI Lab
 
 import argparse
+import json
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,6 +67,53 @@ def parse_poses_bounds_npy(
         recon.add_image(img)
         img = recon.image(img.image_id)
 
+        frame.set_cam_from_world(cam.camera_id, pose)
+        frame.add_data_id(img.data_id)
+        recon.register_image(id)
+
+    print(recon.summary())
+
+    return recon
+
+
+def parse_pinhole_json(path: PathLike, image_names: list[str]) -> pycolmap.Reconstruction:
+    """Benchmark (Panoptic Sports): per-camera PINHOLE K (off-centre principal point) and OpenCV w2c from a JSON with
+    width, height, cam_names, K{name}, w2c{name}. Images are already undistorted; nothing is resampled."""
+    meta = json.loads(Path(path).read_text())
+    names = meta["cam_names"]
+    if len(names) != len(image_names):
+        raise ValueError("image count does not match calibration")
+
+    recon = pycolmap.Reconstruction()
+    for id, (image_name, name) in enumerate(zip(image_names, names), start=1):
+        k = np.asarray(meta["K"][name], dtype=np.float64)
+        w2c = np.asarray(meta["w2c"][name], dtype=np.float64)
+        cam = pycolmap.Camera.create(
+            camera_id=id,
+            model=pycolmap.CameraModelId.PINHOLE,
+            focal_length=float(k[0, 0]),
+            width=int(meta["width"]),
+            height=int(meta["height"]),
+        )
+        cam.params = [float(k[0, 0]), float(k[1, 1]), float(k[0, 2]), float(k[1, 2])]
+        recon.add_camera(cam)
+        cam = recon.camera(cam.camera_id)
+
+        rig = pycolmap.Rig(rig_id=id)
+        rig.add_ref_sensor(cam.sensor_id)
+        recon.add_rig(rig)
+        rig = recon.rig(rig.rig_id)
+
+        frame = pycolmap.Frame(frame_id=id, rig_id=rig.rig_id)
+        img = pycolmap.Image(
+            name=image_name, image_id=id, camera_id=cam.camera_id, frame_id=frame.frame_id
+        )
+        recon.add_frame(frame)
+        frame = recon.frame(frame.frame_id)
+        recon.add_image(img)
+        img = recon.image(img.image_id)
+
+        pose = pycolmap.Rigid3d(pycolmap.Rotation3d(w2c[:3, :3]), w2c[:3, 3:4])
         frame.set_cam_from_world(cam.camera_id, pose)
         frame.add_data_id(img.data_id)
         recon.register_image(id)
@@ -360,6 +408,8 @@ def main(args: argparse.Namespace):
     undistort_meta: Optional[OpenCVUndistortMetadata] = None
     if config.data.calibration_path.suffix == ".npy":
         recon = parse_poses_bounds_npy(config.data.calibration_path, image_names)
+    elif config.data.calibration_path.suffix == ".json":
+        recon = parse_pinhole_json(config.data.calibration_path, image_names)
     elif config.data.calibration_path.name == "optimized":
         recon, undistort_meta = parse_opencv_calibration(
             config.data.calibration_path,

@@ -1,6 +1,7 @@
 # FreeTimeGS++
 # 2025-2026 Lucas Yunkyu Lee <lucaslee@postech.ac.kr>, SNU VGI Lab
 
+import os
 from math import isqrt
 from typing import Optional, Self
 
@@ -11,6 +12,10 @@ from torch import Tensor, nn
 from ftgspp.models.velocity import ExplicitVelocities, VelocityField
 from ftgspp.utils import PathLike
 from ftgspp.utils.math import proj
+
+# Benchmark: near plane for every rasterization (train + render). Default = gsplat default, i.e. unchanged upstream behaviour.
+# Panoptic Sports uses 0.2 (original 3DGS rasterizer value): dome cameras see each other, so points land on the test-camera bodies.
+NEAR_PLANE = float(os.environ.get("FTGS_NEAR_PLANE", 0.01))
 
 
 class Gaussians(nn.Module):
@@ -119,6 +124,7 @@ class Gaussians(nn.Module):
             sh_degree=sh_degree,
             width=shape[1],
             height=shape[0],
+            near_plane=NEAR_PLANE,
         )
         if clamp:
             image = image.clone().clamp(0, 1)
@@ -151,6 +157,7 @@ class Gaussians(nn.Module):
             sh_degree=None,
             width=shape[1],
             height=shape[0],
+            near_plane=NEAR_PLANE,
             packed=True,
         )
 

@@ -97,6 +97,10 @@ def matches_to_points(
 
     cheiral = w2c_0[:3, 2] @ (xyz - w2c_0[:3, 3]).T
     valid = cheiral.squeeze() > 0
+    if os.environ.get("FTGS_FIX_CHEIRAL") == "1":
+        # Benchmark switch (default off = upstream). The line above uses column 2 of R and (X - t), which equals the camera-space
+        # depth only for R ~ I; on 360-degree rigs it drops about half of the valid points. True depth in camera 0:
+        valid = w2c_0[2, :3] @ xyz.T + w2c_0[2, 3] > 0
     valid *= torch.amax(xyz.abs(), dim=-1) < 1e3
 
     pts_0_norm = pts_0.clone()
