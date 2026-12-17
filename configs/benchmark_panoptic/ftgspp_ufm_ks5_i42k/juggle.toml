@@ -1,0 +1,38 @@
+# FreeTimeGS++ final preset WITH UFM init on Panoptic Sports (Dynamic3DGaussians data.zip, 31 cameras, 640x360, 150 frames).
+# Base = dynerf indoor preset (RoMa indoor, 2 neighbours), same choice as Meet Room. Only protocol items differ: data paths, native
+# resolution, per-camera K, 150 frames, test cameras 0/10/15/30. ftgspp overrides copied from configs/benchmark_n3dv/ftgspp_ufm.
+# Near plane 0.2 is set by run_panoptic.sh (FTGS_NEAR_PLANE).
+extends = "../../dynerf/ftgs/flame_steak.toml"
+
+[data]
+video_path = "/media/tsaichenghan/2TBSSD/Prior4DGS/panoptic/juggle"
+calibration_path = "/media/tsaichenghan/2TBSSD/Prior4DGS/panoptic/juggle/selfcap_cameras.json"
+extracted_path = "_extracted/juggle"
+memmap_path = "_memmap/juggle"
+colmap_path = "_colmap/juggle"
+scale = 1.0
+frames = { "start" = 0, "stop" = 150 }
+eval_cameras = [0, 10, 15, 30]
+train_cameras = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+
+[init]
+keyframe_stride = 5  # 31 keyframes over 150 frames, as many as the dynerf preset has over 300 frames
+points_path = "_points/juggle"
+temporal_motion_adapted = true
+temporal_flow_path = "_flow/juggle"
+temporal_covis_thresh = 0.3
+
+[train]
+iterations = 42000
+color_correction = true
+color_correction_start = 3000
+color_corrector_weight = 1e-3
+
+[model]
+max_duration = 1
+marginal_gating = true
+
+# Fixed for all 6 scenes: 30000 × 1.4 (same ratio as Prior4DGS 5000 → 7000 on Panoptic)
+
+[train.relocation]
+stop = 35000  # 25000/30000 of the run, as in the preset; warm-ups (SH, colour, score mode) stay absolute like the code
